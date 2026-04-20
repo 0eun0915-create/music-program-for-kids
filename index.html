@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>유아 음악 상호작용 프로그램</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 30px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 32px;
+        }
+        .stage {
+            display: none;
+        }
+        .stage.active {
+            display: block;
+        }
+        .instrument-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+        }
+        .instrument-btn {
+            width: 100%;
+            padding: 30px;
+            font-size: 48px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            background: #FFD700;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .instrument-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .instrument-btn:active {
+            transform: scale(0.95);
+        }
+        .feeling-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .feeling-btn {
+            padding: 20px;
+            font-size: 18px;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            background: #87CEEB;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+        .feeling-btn:hover {
+            transform: scale(1.05);
+        }
+        .xylophone {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .xylophone-key {
+            width: 60px;
+            height: 150px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 20px;
+            font-weight: bold;
+            transition: transform 0.1s;
+        }
+        .xylophone-key:active {
+            transform: scaleY(0.9);
+        }
+        .red { background: #FF6B6B; }
+        .yellow { background: #FFD93D; }
+        .blue { background: #6BCB77; }
+        .green { background: #4D96FF; }
+        .purple { background: #D946EF; }
+        .pink { background: #FF8FB1; }
+        .orange { background: #FFA500; }
+        
+        .message {
+            text-align: center;
+            font-size: 24px;
+            margin: 20px 0;
+            min-height: 30px;
+        }
+        .success {
+            color: #4CAF50;
+            font-weight: bold;
+        }
+        .error {
+            color: #f44336;
+            font-weight: bold;
+        }
+        .start-btn {
+            width: 100%;
+            padding: 20px;
+            font-size: 20px;
+            background: #FF6B6B;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        .start-btn:hover {
+            background: #FF5252;
+        }
+        .level {
+            text-align: center;
+            font-size: 20px;
+            color: #666;
+            margin: 10px 0;
+        }
+        .instruction {
+            text-align: center;
+            font-size: 18px;
+            color: #666;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 음악 나라</h1>
+        
+        <!-- Stage 1: 소리 맞추기 -->
+        <div id="stage1" class="stage active">
+            <div class="instruction">🎧 소리를 들어보세요!</div>
+            <div class="instrument-buttons">
+                <button class="instrument-btn" onclick="playInstrument(0)">🥁</button>
+                <button class="instrument-btn" onclick="playInstrument(1)">🎹</button>
+                <button class="instrument-btn" onclick="playInstrument(2)">🎼</button>
+            </div>
+            <div class="message" id="stage1Message"></div>
+            
+            <div class="instruction" id="feelingQuestion" style="display:none;">이 소리는 어떤 느낌일까요?</div>
+            <div class="feeling-buttons" id="feelingButtons" style="display:none;">
+                <button class="feeling-btn" onclick="selectFeeling('bright')">🌞 밝아요</button>
+                <button class="feeling-btn" onclick="selectFeeling('quiet')">🤫 조용해요</button>
+                <button class="feeling-btn" onclick="selectFeeling('excited')">🎉 신나요</button>
+            </div>
+            
+            <button class="start-btn" onclick="goToStage2()">2단계로 넘어가기 ➜</button>
+        </div>
+        
+        <!-- Stage 2: 실로폰 패턴 따라하기 -->
+        <div id="stage2" class="stage">
+            <div class="instruction">🎵 소리를 따라해 보세요!</div>
+            <div class="level">Level: <span id="level">1</span></div>
+            <div class="xylophone" id="xylophone"></div>
+            <div class="message" id="stage2Message"></div>
+            <button class="start-btn" onclick="startGame()">게임 시작!</button>
+        </div>
+    </div>
+
+    <script>
+        // ========== Stage 1 Logic ==========
+        const instruments = [
+            { name: 'drum', sounds: [130.81, 146.83, 164.81] },
+            { name: 'piano', sounds: [261.63, 293.66, 329.63] },
+            { name: 'xylophone', sounds: [392, 440, 493.88] }
+        ];
+        
+        let currentSound = null;
+        let correctInstrument = null;
+        let showingFeeling = false;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playInstrument(index) {
+            const instrument = instruments[index];
+            playFrequency(instrument.sounds[0], 0.5);
+        }
+
+        function playFrequency(freq, duration) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.frequency.value = freq;
+            osc.type = 'sine';
+            
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playRandomSound() {
+            correctInstrument = Math.floor(Math.random() * 3);
+            const instrument = instruments[correctInstrument];
+            
+            // 악기 소리 연주
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    playFrequency(instrument.sounds[i], 0.3);
+                }, i * 400);
+            }
+        }
+
+        function selectInstrument(index) {
+            if (index === correctInstrument) {
+                showMessage('stage1Message', '✅ 맞았어요!', 'success');
+                playSuccessSound();
+                showingFeeling = true;
+                document.getElementById('feelingQuestion').style.display = 'block';
+                document.getElementById('feelingButtons').style.display = 'grid';
+            } else {
+                showMessage('stage1Message', '❌ 다시 생각해볼까?', 'error');
+            }
+        }
+
+        function selectFeeling(feeling) {
+            showMessage('stage1Message', '좋은 답이야! 다시 시도해봐!', 'success');
+            document.getElementById('feelingQuestion').style.display = 'none';
+            document.getElementById('feelingButtons').style.display = 'none';
+            showingFeeling = false;
+            playRandomSound();
+        }
+
+        function showMessage(elementId, text, className) {
+            const element = document.getElementById(elementId);
+            element.textContent = text;
+            element.className = 'message ' + className;
+        }
+
+        function playSuccessSound() {
+            playFrequency(523.25, 0.1);
+            setTimeout(() => playFrequency(659.25, 0.1), 150);
+        }
+
+        function goToStage2() {
+            document.getElementById('stage1').classList.remove('active');
+            document.getElementById('stage2').classList.add('active');
+            setupXylophone();
+        }
+
+        // ========== Stage 2 Logic ==========
+        let pattern = [];
+        let userPattern = [];
+        let currentLevel = 1;
+        const colors = ['red', 'yellow', 'blue', 'green', 'purple', 'pink', 'orange'];
+        const frequencies = [261.63, 293.66, 329.63, 349.23, 392, 440, 493.88];
+
+        function setupXylophone() {
+            const xylophoneDiv = document.getElementById('xylophone');
+            xylophoneDiv.innerHTML = '';
+            
+            for (let i = 0; i < 3; i++) {
+                const key = document.createElement('button');
+                key.className = `xylophone-key ${colors[i]}`;
+                key.textContent = String.fromCharCode(65 + i);
+                key.onclick = () => selectXylophoneKey(i);
+                xylophoneDiv.appendChild(key);
+            }
+        }
+
+        function startGame() {
+            pattern = [];
+            userPattern = [];
+            currentLevel = 1;
+            addToPattern();
+            playPattern();
+        }
+
+        function addToPattern() {
+            const randomIndex = Math.floor(Math.random() * 3);
+            pattern.push(randomIndex);
+            document.getElementById('level').textContent = pattern.length;
+        }
+
+        function playPattern() {
+            let delay = 500;
+            pattern.forEach((index, i) => {
+                setTimeout(() => {
+                    highlightKey(index);
+                    playFrequency(frequencies[index], 0.5);
+                }, delay + i * 600);
+            });
+        }
+
+        function highlightKey(index) {
+            const keys = document.querySelectorAll('.xylophone-key');
+            keys[index].style.opacity = '0.5';
+            setTimeout(() => {
+                keys[index].style.opacity = '1';
+            }, 300);
+        }
+
+        function selectXylophoneKey(index) {
+            playFrequency(frequencies[index], 0.3);
+            highlightKey(index);
+            userPattern.push(index);
+            
+            // 사용자 입력 검증
+            if (userPattern[userPattern.length - 1] !== pattern[userPattern.length - 1]) {
+                showMessage('stage2Message', '❌ 틀렸어요! 다시 시도해봐!', 'error');
+                userPattern = [];
+                setTimeout(() => {
+                    playPattern();
+                }, 1000);
+                return;
+            }
+            
+            // 패턴 완성
+            if (userPattern.length === pattern.length) {
+                showMessage('stage2Message', '✅ 완벽해요! 다음 레벨!', 'success');
+                playSuccessSound();
+                userPattern = [];
+                
+                if (pattern.length < 5) {
+                    setTimeout(() => {
+                        addToPattern();
+                        playPattern();
+                    }, 1000);
+                } else {
+                    showMessage('stage2Message', '🎉 모든 레벨을 완료했어요!', 'success');
+                }
+            }
+        }
+
+        // 초기 로드
+        playRandomSound();
+    </script>
+</body>
+</html>
